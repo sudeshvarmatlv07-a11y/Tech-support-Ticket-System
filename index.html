@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GitHub Profile Viewer</title>
+<style>
+  :root {
+    --bg: #f0f2f5;
+    --card: #ffffff;
+    --text: #1a1a2e;
+    --subtext: #555;
+    --border: #e0e0e0;
+    --accent: #2563eb;
+    --accent2: #7c3aed;
+    --tag: #e8f0fe;
+    --tag-text: #2563eb;
+    --input-bg: #f8f9fa;
+    --shadow: 0 4px 24px rgba(0,0,0,0.08);
+    --repo-bg: #f8f9fc;
+    --error: #dc2626;
+    --success: #16a34a;
+  }
+  [data-theme="dark"] {
+    --bg: #0d1117;
+    --card: #161b22;
+    --text: #e6edf3;
+    --subtext: #8b949e;
+    --border: #30363d;
+    --accent: #58a6ff;
+    --accent2: #a78bfa;
+    --tag: #1f2d3d;
+    --tag-text: #58a6ff;
+    --input-bg: #0d1117;
+    --shadow: 0 4px 24px rgba(0,0,0,0.4);
+    --repo-bg: #0d1117;
+    --error: #f87171;
+    --success: #4ade80;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 32px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-shadow: var(--shadow);
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--text);
+  }
+  .logo svg { color: var(--text); }
+
+  .theme-toggle {
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 14px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.2s;
+  }
+  .theme-toggle:hover { background: var(--border); }
+
+  main { max-width: 900px; margin: 0 auto; padding: 32px 16px; }
+
+  /* Mode Tabs */
+  .mode-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    background: var(--card);
+    padding: 6px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    width: fit-content;
+  }
+  .tab-btn {
+    padding: 8px 20px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 500;
+    background: transparent;
+    color: var(--subtext);
+    transition: all 0.2s;
+  }
+  .tab-btn.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  /* Search Card */
+  .search-card {
+    background: var(--card);
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow);
+  }
+  .search-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .search-row input {
+    flex: 1;
+    min-width: 160px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--input-bg);
+    color: var(--text);
+    font-size: 0.95rem;
+    outline: none;
+    transition: border 0.2s;
+  }
+  .search-row input:focus { border-color: var(--accent); }
+  .btn {
+    padding: 10px 20px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { opacity: 0.88; }
+  .btn-secondary { background: var(--input-bg); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--border); }
+
+  /* Profile Card */
+  .profile-card {
+    background: var(--card);
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    padding: 28px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+    display: none;
+  }
+  .profile-card.visible { display: block; }
+  .profile-header {
+    display: flex;
+    gap: 22px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .profile-avatar {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    border: 3px solid var(--border);
+    flex-shrink: 0;
+  }
+  .profile-info { flex: 1; min-width: 200px; }
+  .profile-name { font-size: 1.4rem; font-weight: 700; }
+  .profile-login { color: var(--subtext); font-size: 0.95rem; margin-bottom: 8px; }
+  .profile-bio { font-size: 0.92rem; color: var(--subtext); margin-bottom: 12px; line-height: 1.5; }
+  .profile-meta { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+  .meta-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.85rem;
+    color: var(--subtext);
+  }
+  .profile-stats {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+  }
+  .stat-box {
+    text-align: center;
+    background: var(--repo-bg);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    padding: 10px 18px;
+  }
+  .stat-num { font-size: 1.2rem; font-weight: 700; color: var(--text); }
+  .stat-label { font-size: 0.75rem; color: var(--subtext); }
+  .profile-link {
+    display: inline-block;
+    margin-top: 14px;
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+  .profile-link:hover { text-decoration: underline; }
+
+  /* Repos Section */
+  .repos-card {
+    background: var(--card);
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    padding: 24px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+    display: none;
+  }
+  .repos-card.visible { display: block; }
+  .repos-toolbar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .repos-toolbar input {
+    flex: 1;
+    min-width: 140px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--input-bg);
+    color: var(--text);
+    font-size: 0.88rem;
+    outline: none;
+  }
+  .repos-toolbar input:focus { border-color: var(--accent); }
+  .repos-toolbar select {
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--input-bg);
+    color: var(--text);
+    font-size: 0.88rem;
+    outline: none;
+    cursor: pointer;
+  }
+  .section-title { font-size: 1rem; font-weight: 700; margin-bottom: 14px; }
+  .repo-list { list-style: none; }
+  .repo-item {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .repo-item:last-child { border-bottom: none; }
+  .repo-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .repo-name { color: var(--accent); text-decoration: none; font-weight: 600; font-size: 0.95rem; }
+  .repo-name:hover { text-decoration: underline; }
+  .repo-stars {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.82rem;
+    color: var(--subtext);
+    white-space: nowrap;
+  }
+  .repo-desc { font-size: 0.85rem; color: var(--subtext); margin: 5px 0; line-height: 1.4; }
+  .repo-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .tag {
+    background: var(--tag);
+    color: var(--tag-text);
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+  .tag.lang { background: #fef9c3; color: #854d0e; }
+  [data-theme="dark"] .tag.lang { background: #2a1f00; color: #fcd34d; }
+
+  /* Language Chart */
+  .lang-card {
+    background: var(--card);
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    padding: 24px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+    display: none;
+  }
+  .lang-card.visible { display: block; }
+  .lang-bar-container { margin-bottom: 10px; }
+  .lang-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .lang-label { font-size: 0.85rem; width: 100px; flex-shrink: 0; color: var(--text); }
+  .lang-bar-wrap { flex: 1; background: var(--border); border-radius: 6px; height: 10px; overflow: hidden; }
+  .lang-bar { height: 100%; border-radius: 6px; transition: width 0.6s ease; }
+  .lang-pct { font-size: 0.8rem; color: var(--subtext); width: 40px; text-align: right; flex-shrink: 0; }
+
+  /* Compare Mode */
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 620px) {
+    .compare-grid { grid-template-columns: 1fr; }
+  }
+  .compare-col .profile-card,
+  .compare-col .repos-card,
+  .compare-col .lang-card { margin-bottom: 16px; }
+
+  /* Loading */
+  .loader {
+    display: inline-block;
+    width: 20px; height: 20px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-left: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error-msg { color: var(--error); font-size: 0.9rem; margin-top: 10px; }
+  .empty-msg { color: var(--subtext); font-size: 0.9rem; }
+  .no-results { color: var(--subtext); padding: 12px 0; font-size: 0.9rem; }
+
+  /* Divider vs label */
+  .vs-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 1.4rem;
+    color: var(--subtext);
+    padding: 40px 0;
+  }
+
+  @media (max-width: 600px) {
+    header { padding: 14px 16px; }
+    main { padding: 20px 10px; }
+    .profile-avatar { width: 72px; height: 72px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+    GitHub Profile Viewer
+  </div>
+  <button class="theme-toggle" id="themeToggle">
+    <span id="themeIcon">🌙</span> Dark Mode
+  </button>
+</header>
+
+<main>
+  <!-- Mode Tabs -->
+  <div class="mode-tabs">
+    <button class="tab-btn active" id="tabSingle" onclick="switchMode('single')">Single Profile</button>
+    <button class="tab-btn" id="tabCompare" onclick="switchMode('compare')">Compare Two</button>
+  </div>
+
+  <!-- Single Mode -->
+  <div id="singleMode">
+    <div class="search-card">
+      <div class="search-row">
+        <input type="text" id="username" placeholder="Enter GitHub username" autocomplete="off" />
+        <button class="btn btn-primary" id="searchBtn">Search</button>
+        <button class="btn btn-secondary" id="clearBtn">Clear</button>
+        <span id="loading" style="display:none"><span class="loader"></span></span>
+      </div>
+      <div id="errorMsg" class="error-msg"></div>
+    </div>
+    <div class="profile-card" id="profileCard"></div>
+    <div class="lang-card" id="langCard">
+      <div class="section-title">📊 Language Distribution</div>
+      <div id="langChart"></div>
+    </div>
+    <div class="repos-card" id="reposCard">
+      <div class="section-title">📁 Repositories</div>
+      <div class="repos-toolbar">
+        <input type="text" id="repoFilter" placeholder="Filter repos..." />
+        <select id="repoSort">
+          <option value="updated">Sort: Recently Updated</option>
+          <option value="stars">Sort: Most Stars</option>
+          <option value="name">Sort: Name A–Z</option>
+          <option value="forks">Sort: Most Forks</option>
+        </select>
+      </div>
+      <ul class="repo-list" id="repoList"></ul>
+    </div>
+  </div>
+
+  <!-- Compare Mode -->
+  <div id="compareMode" style="display:none">
+    <div class="search-card">
+      <div class="search-row">
+        <input type="text" id="username1" placeholder="First GitHub username" autocomplete="off" />
+        <input type="text" id="username2" placeholder="Second GitHub username" autocomplete="off" />
+        <button class="btn btn-primary" id="compareBtn">Compare</button>
+        <button class="btn btn-secondary" id="clearCompareBtn">Clear</button>
+        <span id="loadingCompare" style="display:none"><span class="loader"></span></span>
+      </div>
+      <div id="errorMsgCompare" class="error-msg"></div>
+    </div>
+    <div class="compare-grid">
+      <div class="compare-col" id="col1"></div>
+      <div class="compare-col" id="col2"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ——— Theme ———
+const themeToggle = document.getElementById('themeToggle');
+const themeIcon = document.getElementById('themeIcon');
+let dark = false;
+themeToggle.addEventListener('click', () => {
+  dark = !dark;
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  themeIcon.textContent = dark ? '☀️' : '🌙';
+  themeToggle.childNodes[1].textContent = dark ? ' Light Mode' : ' Dark Mode';
+});
+
+// ——— Mode Switch ———
+function switchMode(mode) {
+  document.getElementById('singleMode').style.display = mode === 'single' ? '' : 'none';
+  document.getElementById('compareMode').style.display = mode === 'compare' ? '' : 'none';
+  document.getElementById('tabSingle').classList.toggle('active', mode === 'single');
+  document.getElementById('tabCompare').classList.toggle('active', mode === 'compare');
+}
+
+// ——— Language Colors ———
+const LANG_COLORS = {
+  JavaScript:'#f7df1e', TypeScript:'#3178c6', Python:'#3572A5', Java:'#b07219',
+  'C++':'#f34b7d', C:'#555555', 'C#':'#178600', PHP:'#4F5D95', Ruby:'#701516',
+  Go:'#00ADD8', Rust:'#dea584', Swift:'#F05138', Kotlin:'#A97BFF',
+  Dart:'#00B4AB', HTML:'#e34c26', CSS:'#563d7c', Shell:'#89e051',
+  Vue:'#41b883', Scala:'#c22d40', R:'#198CE7', Haskell:'#5e5086',
+  Lua:'#000080', MATLAB:'#e16737', Perl:'#0298c3', Elixir:'#6e4a7e',
+};
+function langColor(lang) {
+  return LANG_COLORS[lang] || '#' + Math.floor(Math.abs(Math.sin(lang.charCodeAt(0)*999)*16777215)).toString(16).padStart(6,'0');
+}
+
+// ——— Helpers ———
+function formatDate(iso) {
+  return new Date(iso).toLocaleDateString('en-US', { year:'numeric', month:'short', day:'numeric' });
+}
+function svgIcon(path, size=14) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+}
+const ICONS = {
+  location: svgIcon('<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>'),
+  company:  svgIcon('<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>'),
+  link:     svgIcon('<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'),
+  calendar: svgIcon('<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>'),
+  star:     svgIcon('<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>'),
+  fork:     svgIcon('<line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/>'),
+};
+
+// ——— Build Profile HTML ———
+function buildProfileHTML(data) {
+  const joined = formatDate(data.created_at);
+  const meta = [
+    data.location  ? `<span class="meta-item">${ICONS.location} ${data.location}</span>` : '',
+    data.company   ? `<span class="meta-item">${ICONS.company} ${data.company.replace(/^@/,'')}</span>` : '',
+    data.blog      ? `<span class="meta-item">${ICONS.link} <a href="${data.blog.startsWith('http')?data.blog:'https://'+data.blog}" target="_blank" style="color:var(--accent);text-decoration:none">${data.blog}</a></span>` : '',
+    `<span class="meta-item">${ICONS.calendar} Joined ${joined}</span>`,
+  ].filter(Boolean).join('');
+
+  return `
+    <div class="profile-header">
+      <img class="profile-avatar" src="${data.avatar_url}" alt="${data.login}'s avatar" />
+      <div class="profile-info">
+        <div class="profile-name">${data.name || data.login}</div>
+        <div class="profile-login">@${data.login}</div>
+        ${data.bio ? `<div class="profile-bio">${data.bio}</div>` : ''}
+        <div class="profile-meta">${meta}</div>
+        <a class="profile-link" href="${data.html_url}" target="_blank">View on GitHub →</a>
+      </div>
+    </div>
+    <div class="profile-stats">
+      <div class="stat-box"><div class="stat-num">${data.public_repos}</div><div class="stat-label">Repos</div></div>
+      <div class="stat-box"><div class="stat-num">${data.followers.toLocaleString()}</div><div class="stat-label">Followers</div></div>
+      <div class="stat-box"><div class="stat-num">${data.following.toLocaleString()}</div><div class="stat-label">Following</div></div>
+      ${data.public_gists ? `<div class="stat-box"><div class="stat-num">${data.public_gists}</div><div class="stat-label">Gists</div></div>` : ''}
+    </div>`;
+}
+
+// ——— Build Lang Chart ———
+function buildLangChart(repos) {
+  const counts = {};
+  repos.forEach(r => { if(r.language) counts[r.language] = (counts[r.language]||0) + 1; });
+  const total = Object.values(counts).reduce((a,b)=>a+b,0);
+  if(!total) return '<p class="empty-msg">No language data available.</p>';
+  const sorted = Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  return sorted.map(([lang, cnt]) => {
+    const pct = ((cnt/total)*100).toFixed(1);
+    return `<div class="lang-bar-row">
+      <span class="lang-label">${lang}</span>
+      <div class="lang-bar-wrap"><div class="lang-bar" style="width:${pct}%;background:${langColor(lang)}"></div></div>
+      <span class="lang-pct">${pct}%</span>
+    </div>`;
+  }).join('');
+}
+
+// ——— Render Repos ———
+let allRepos = [];
+function renderRepos(filter='', sort='updated') {
+  let list = [...allRepos];
+  if(filter) list = list.filter(r => r.name.toLowerCase().includes(filter.toLowerCase()) || (r.description||'').toLowerCase().includes(filter.toLowerCase()));
+  if(sort==='stars') list.sort((a,b)=>b.stargazers_count-a.stargazers_count);
+  else if(sort==='name') list.sort((a,b)=>a.name.localeCompare(b.name));
+  else if(sort==='forks') list.sort((a,b)=>b.forks_count-a.forks_count);
+  // default updated: already sorted by API
+
+  const repoList = document.getElementById('repoList');
+  if(!list.length) { repoList.innerHTML='<li class="no-results">No repos match your filter.</li>'; return; }
+  repoList.innerHTML = list.slice(0,20).map(r => `
+    <li class="repo-item">
+      <div class="repo-top">
+        <a class="repo-name" href="${r.html_url}" target="_blank">${r.name}</a>
+        <span class="repo-stars">${ICONS.star} ${r.stargazers_count} &nbsp; ${ICONS.fork} ${r.forks_count}</span>
+      </div>
+      ${r.description ? `<div class="repo-desc">${r.description}</div>` : ''}
+      <div class="repo-tags">
+        ${r.language ? `<span class="tag lang">${r.language}</span>` : ''}
+        ${r.fork ? `<span class="tag">Fork</span>` : ''}
+        ${r.archived ? `<span class="tag">Archived</span>` : ''}
+        <span class="tag" style="background:transparent;color:var(--subtext);padding-left:0">Updated ${formatDate(r.updated_at)}</span>
+      </div>
+    </li>`).join('');
+}
+
+// ——— Fetch & Render (single) ———
+async function getProfile() {
+  const username = document.getElementById('username').value.trim();
+  const profileCard = document.getElementById('profileCard');
+  const langCard = document.getElementById('langCard');
+  const reposCard = document.getElementById('reposCard');
+  const errorMsg = document.getElementById('errorMsg');
+  const loading = document.getElementById('loading');
+
+  profileCard.classList.remove('visible');
+  langCard.classList.remove('visible');
+  reposCard.classList.remove('visible');
+  errorMsg.textContent = '';
+
+  if(!username) { errorMsg.textContent = 'Please enter a username.'; return; }
+
+  loading.style.display = 'inline-block';
+  try {
+    const [userResp, reposResp] = await Promise.all([
+      fetch(`https://api.github.com/users/${username}`),
+      fetch(`https://api.github.com/users/${username}/repos?per_page=100&sort=updated`)
+    ]);
+    if(!userResp.ok) {
+      errorMsg.textContent = userResp.status === 404 ? 'User not found.' : `Error ${userResp.status}`;
+      return;
+    }
+    const data = await userResp.json();
+    const repos = reposResp.ok ? await reposResp.json() : [];
+
+    profileCard.innerHTML = buildProfileHTML(data);
+    profileCard.classList.add('visible');
+
+    document.getElementById('langChart').innerHTML = buildLangChart(repos);
+    if(repos.length) langCard.classList.add('visible');
+
+    allRepos = repos;
+    renderRepos('', document.getElementById('repoSort').value);
+    reposCard.classList.add('visible');
+
+  } catch(e) {
+    errorMsg.textContent = 'Network error. Please try again.';
+  } finally {
+    loading.style.display = 'none';
+  }
+}
+
+// ——— Compare ———
+async function fetchUserData(username) {
+  const [userResp, reposResp] = await Promise.all([
+    fetch(`https://api.github.com/users/${username}`),
+    fetch(`https://api.github.com/users/${username}/repos?per_page=100&sort=updated`)
+  ]);
+  if(!userResp.ok) throw new Error(userResp.status === 404 ? `"${username}" not found` : `Error ${userResp.status}`);
+  const data = await userResp.json();
+  const repos = reposResp.ok ? await reposResp.json() : [];
+  return { data, repos };
+}
+
+function buildCompareCol(col, data, repos) {
+  col.innerHTML = '';
+
+  const pc = document.createElement('div');
+  pc.className = 'profile-card visible';
+  pc.innerHTML = buildProfileHTML(data);
+  col.appendChild(pc);
+
+  if(repos.length) {
+    const lc = document.createElement('div');
+    lc.className = 'lang-card visible';
+    lc.innerHTML = `<div class="section-title">📊 Language Distribution</div>${buildLangChart(repos)}`;
+    col.appendChild(lc);
+  }
+
+  const rc = document.createElement('div');
+  rc.className = 'repos-card visible';
+  const topRepos = [...repos].sort((a,b)=>b.stargazers_count-a.stargazers_count).slice(0,5);
+  const repoHTML = topRepos.length ? topRepos.map(r=>`
+    <li class="repo-item">
+      <div class="repo-top">
+        <a class="repo-name" href="${r.html_url}" target="_blank">${r.name}</a>
+        <span class="repo-stars">${ICONS.star} ${r.stargazers_count}</span>
+      </div>
+      ${r.description ? `<div class="repo-desc">${r.description}</div>` : ''}
+      ${r.language ? `<div class="repo-tags"><span class="tag lang">${r.language}</span></div>` : ''}
+    </li>`).join('') : '<li class="no-results">No public repos.</li>';
+  rc.innerHTML = `<div class="section-title">⭐ Top Repos</div><ul class="repo-list">${repoHTML}</ul>`;
+  col.appendChild(rc);
+}
+
+async function compareProfiles() {
+  const u1 = document.getElementById('username1').value.trim();
+  const u2 = document.getElementById('username2').value.trim();
+  const errEl = document.getElementById('errorMsgCompare');
+  const loading = document.getElementById('loadingCompare');
+  const col1 = document.getElementById('col1');
+  const col2 = document.getElementById('col2');
+
+  errEl.textContent = '';
+  col1.innerHTML = ''; col2.innerHTML = '';
+
+  if(!u1 || !u2) { errEl.textContent = 'Please enter both usernames.'; return; }
+
+  loading.style.display = 'inline-block';
+  try {
+    const [r1, r2] = await Promise.all([fetchUserData(u1), fetchUserData(u2)]);
+    buildCompareCol(col1, r1.data, r1.repos);
+    buildCompareCol(col2, r2.data, r2.repos);
+  } catch(e) {
+    errEl.textContent = e.message;
+  } finally {
+    loading.style.display = 'none';
+  }
+}
+
+// ——— Event Bindings ———
+document.getElementById('searchBtn').addEventListener('click', getProfile);
+document.getElementById('username').addEventListener('keydown', e => { if(e.key==='Enter') getProfile(); });
+
+document.getElementById('clearBtn').addEventListener('click', () => {
+  document.getElementById('username').value = '';
+  document.getElementById('profileCard').classList.remove('visible');
+  document.getElementById('langCard').classList.remove('visible');
+  document.getElementById('reposCard').classList.remove('visible');
+  document.getElementById('errorMsg').textContent = '';
+  allRepos = [];
+});
+
+document.getElementById('repoFilter').addEventListener('input', e => renderRepos(e.target.value, document.getElementById('repoSort').value));
+document.getElementById('repoSort').addEventListener('change', e => renderRepos(document.getElementById('repoFilter').value, e.target.value));
+
+document.getElementById('compareBtn').addEventListener('click', compareProfiles);
+document.getElementById('username1').addEventListener('keydown', e => { if(e.key==='Enter') compareProfiles(); });
+document.getElementById('username2').addEventListener('keydown', e => { if(e.key==='Enter') compareProfiles(); });
+
+document.getElementById('clearCompareBtn').addEventListener('click', () => {
+  document.getElementById('username1').value = '';
+  document.getElementById('username2').value = '';
+  document.getElementById('col1').innerHTML = '';
+  document.getElementById('col2').innerHTML = '';
+  document.getElementById('errorMsgCompare').textContent = '';
+});
+</script>
+</body>
+</html>
